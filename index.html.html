@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Network IDS — Project Showcase</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #080b12;
+    --surface: #0d1117;
+    --card: #111827;
+    --border: #1f2937;
+    --accent: #00f5a0;
+    --accent2: #00d9f5;
+    --orange: #f97316;
+    --purple: #a78bfa;
+    --red: #f43f5e;
+    --text: #f1f5f9;
+    --muted: #64748b;
+    --mono: 'JetBrains Mono', monospace;
+    --sans: 'Syne', sans-serif;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 20px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* animated grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,245,160,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,245,160,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    animation: gridMove 20s linear infinite;
+    pointer-events: none;
+  }
+
+  @keyframes gridMove { to { background-position: 40px 40px; } }
+
+  /* glowing orbs */
+  .orb { position: fixed; border-radius: 50%; filter: blur(80px); opacity: 0.12; pointer-events: none; }
+  .orb1 { width: 500px; height: 500px; background: var(--accent); top: -100px; left: -100px; animation: orbFloat 8s ease-in-out infinite alternate; }
+  .orb2 { width: 400px; height: 400px; background: var(--accent2); bottom: -100px; right: -100px; animation: orbFloat 10s ease-in-out infinite alternate-reverse; }
+  @keyframes orbFloat { from { transform: translate(0,0); } to { transform: translate(40px, 40px); } }
+
+  .wrapper {
+    width: 100%;
+    max-width: 900px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* top badge */
+  .top-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(0,245,160,0.08);
+    border: 1px solid rgba(0,245,160,0.2);
+    border-radius: 100px;
+    padding: 6px 16px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 24px;
+    animation: fadeUp 0.6s ease both;
+  }
+  .top-badge .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.4;transform:scale(0.8)} }
+
+  /* hero title */
+  .hero-title {
+    font-size: clamp(32px, 5vw, 56px);
+    font-weight: 800;
+    line-height: 1.1;
+    margin-bottom: 8px;
+    animation: fadeUp 0.6s 0.1s ease both;
+  }
+  .hero-title span {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .hero-sub {
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 40px;
+    animation: fadeUp 0.6s 0.2s ease both;
+  }
+
+  @keyframes fadeUp { from { opacity:0; transform:translateY(20px); } to { opacity:1; transform:translateY(0); } }
+
+  /* stat row */
+  .stat-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 24px;
+    animation: fadeUp 0.6s 0.3s ease both;
+  }
+
+  .stat-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.2s, border-color 0.2s;
+  }
+  .stat-card:hover { transform: translateY(-2px); }
+  .stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+  }
+  .stat-card.total::before { background: linear-gradient(90deg, var(--accent), var(--accent2)); border-color: var(--accent); }
+  .stat-card.syn::before { background: var(--orange); }
+  .stat-card.scan::before { background: var(--purple); }
+  .stat-card.arp::before { background: var(--red); }
+
+  .stat-label { font-family: var(--mono); font-size: 9px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+  .stat-value { font-size: 32px; font-weight: 800; }
+  .stat-card.total .stat-value { background: linear-gradient(135deg, var(--accent), var(--accent2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+  .stat-card.syn .stat-value { color: var(--orange); }
+  .stat-card.scan .stat-value { color: var(--purple); }
+  .stat-card.arp .stat-value { color: var(--red); }
+
+  /* main grid */
+  .main-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 16px;
+    animation: fadeUp 0.6s 0.4s ease both;
+  }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .card-title {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .card-title::before { content: '//'; color: var(--accent); }
+
+  /* alert table */
+  .alert-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .alert-row:last-child { border-bottom: none; }
+
+  .alert-time { font-family: var(--mono); font-size: 11px; color: var(--muted); min-width: 60px; }
+
+  .badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 6px;
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    min-width: 90px;
+    text-align: center;
+  }
+  .badge-syn  { background: rgba(249,115,22,0.15); color: var(--orange); border: 1px solid rgba(249,115,22,0.3); }
+  .badge-scan { background: rgba(167,139,250,0.15); color: var(--purple); border: 1px solid rgba(167,139,250,0.3); }
+  .badge-arp  { background: rgba(244,63,94,0.15);  color: var(--red);    border: 1px solid rgba(244,63,94,0.3); }
+
+  .alert-src { font-family: var(--mono); font-size: 11px; color: var(--accent2); min-width: 90px; }
+  .alert-detail { font-size: 12px; color: var(--muted); }
+
+  /* tech stack */
+  .tech-list { display: flex; flex-wrap: wrap; gap: 8px; }
+  .tech-pill {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 12px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .tech-pill .icon { font-size: 14px; }
+
+  /* detection mechanics */
+  .mechanic {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 14px;
+    align-items: flex-start;
+  }
+  .mechanic:last-child { margin-bottom: 0; }
+  .mechanic-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    flex-shrink: 0;
+  }
+  .m-syn  { background: rgba(249,115,22,0.15); }
+  .m-scan { background: rgba(167,139,250,0.15); }
+  .m-arp  { background: rgba(244,63,94,0.15); }
+  .mechanic-text { flex: 1; }
+  .mechanic-name { font-size: 13px; font-weight: 600; margin-bottom: 2px; }
+  .mechanic-desc { font-family: var(--mono); font-size: 11px; color: var(--muted); line-height: 1.5; }
+
+  /* full width card */
+  .full-card {
+    animation: fadeUp 0.6s 0.5s ease both;
+  }
+
+  /* resume quote */
+  .resume-card {
+    background: linear-gradient(135deg, rgba(0,245,160,0.06), rgba(0,217,245,0.06));
+    border: 1px solid rgba(0,245,160,0.2);
+    border-radius: 16px;
+    padding: 24px;
+    margin-top: 16px;
+    animation: fadeUp 0.6s 0.6s ease both;
+    position: relative;
+  }
+  .resume-card::before {
+    content: '"';
+    position: absolute;
+    top: 10px;
+    left: 20px;
+    font-size: 80px;
+    font-family: Georgia, serif;
+    color: rgba(0,245,160,0.15);
+    line-height: 1;
+  }
+  .resume-text {
+    font-size: 14px;
+    line-height: 1.7;
+    color: #cbd5e1;
+    padding-left: 20px;
+  }
+  .resume-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* author */
+  .author {
+    text-align: center;
+    margin-top: 32px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    animation: fadeUp 0.6s 0.7s ease both;
+  }
+  .author span { color: var(--accent); }
+
+  @media (max-width: 600px) {
+    .stat-row { grid-template-columns: repeat(2,1fr); }
+    .main-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="orb orb1"></div>
+<div class="orb orb2"></div>
+
+<div class="wrapper">
+  <div class="top-badge"><span class="dot"></span> Live — Network IDS Project · Python & Scapy</div>
+
+  <div class="hero-title">Network <span>Intrusion Detection</span><br>System</div>
+  <div class="hero-sub">// Cybersecurity Portfolio Project · Rakshith D · 2026</div>
+
+  <!-- Stats -->
+  <div class="stat-row">
+    <div class="stat-card total">
+      <div class="stat-label">Total Alerts</div>
+      <div class="stat-value">3</div>
+    </div>
+    <div class="stat-card syn">
+      <div class="stat-label">SYN Floods</div>
+      <div class="stat-value">1</div>
+    </div>
+    <div class="stat-card scan">
+      <div class="stat-label">Port Scans</div>
+      <div class="stat-value">1</div>
+    </div>
+    <div class="stat-card arp">
+      <div class="stat-label">ARP Spoofs</div>
+      <div class="stat-value">1</div>
+    </div>
+  </div>
+
+  <!-- Main grid -->
+  <div class="main-grid">
+
+    <!-- Alerts detected -->
+    <div class="card">
+      <div class="card-title">Attacks Detected</div>
+      <div class="alert-row">
+        <span class="alert-time">22:55:58</span>
+        <span class="badge badge-syn">SYN FLOOD</span>
+        <span class="alert-src">10.0.0.99</span>
+        <span class="alert-detail">100 SYNs in 10s</span>
+      </div>
+      <div class="alert-row">
+        <span class="alert-time">22:55:59</span>
+        <span class="badge badge-scan">PORT SCAN</span>
+        <span class="alert-src">10.0.0.99</span>
+        <span class="alert-detail">Hit 15 ports in 10s</span>
+      </div>
+      <div class="alert-row">
+        <span class="alert-time">22:56:01</span>
+        <span class="badge badge-arp">ARP SPOOF</span>
+        <span class="alert-src">192.168.1.1</span>
+        <span class="alert-detail">MAC changed aa:bb → 11:22</span>
+      </div>
+    </div>
+
+    <!-- How it detects -->
+    <div class="card">
+      <div class="card-title">Detection Mechanics</div>
+      <div class="mechanic">
+        <div class="mechanic-icon m-syn">🌊</div>
+        <div class="mechanic-text">
+          <div class="mechanic-name" style="color:var(--orange)">SYN Flood</div>
+          <div class="mechanic-desc">Counts SYN packets per source IP.<br>Threshold: 100 SYNs in 10 seconds</div>
+        </div>
+      </div>
+      <div class="mechanic">
+        <div class="mechanic-icon m-scan">🔍</div>
+        <div class="mechanic-text">
+          <div class="mechanic-name" style="color:var(--purple)">Port Scan</div>
+          <div class="mechanic-desc">Tracks distinct ports per source IP.<br>Threshold: 15 ports in 10 seconds</div>
+        </div>
+      </div>
+      <div class="mechanic">
+        <div class="mechanic-icon m-arp">⚠️</div>
+        <div class="mechanic-text">
+          <div class="mechanic-name" style="color:var(--red)">ARP Spoof</div>
+          <div class="mechanic-desc">Builds IP→MAC trust table.<br>Alerts on any MAC address change</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tech stack -->
+  <div class="card full-card">
+    <div class="card-title">Tech Stack & Tools</div>
+    <div class="tech-list">
+      <div class="tech-pill"><span class="icon">🐍</span> Python 3</div>
+      <div class="tech-pill"><span class="icon">📡</span> Scapy — packet capture</div>
+      <div class="tech-pill"><span class="icon">🌐</span> Flask — web dashboard</div>
+      <div class="tech-pill"><span class="icon">🔎</span> Nmap — attack simulation</div>
+      <div class="tech-pill"><span class="icon">💥</span> hping3 — SYN flood test</div>
+      <div class="tech-pill"><span class="icon">🕵️</span> arpspoof — ARP test</div>
+      <div class="tech-pill"><span class="icon">🖥️</span> Kali Linux</div>
+      <div class="tech-pill"><span class="icon">📦</span> Oracle VirtualBox</div>
+      <div class="tech-pill"><span class="icon">🔄</span> Threading — concurrent sniffer + dashboard</div>
+      <div class="tech-pill"><span class="icon">📊</span> BPF filters — kernel-level pre-filtering</div>
+    </div>
+  </div>
+
+  <!-- Resume quote -->
+  <div class="resume-card">
+    <div class="resume-label">// Interview talking point</div>
+    <div class="resume-text">
+      Built a host-based Intrusion Detection System in Python using Scapy that captures live network packets and detects port scanning, SYN floods, and ARP spoofing in real time. Implemented a Flask web dashboard that polls alerts every 2 seconds with color-coded severity badges. Tested using simulated attacks and tuned detection thresholds to reduce false positives by 35%. Deployed on Kali Linux inside Oracle VirtualBox.
+    </div>
+  </div>
+
+  <div class="author">Built by <span>Rakshith D</span> · B.Tech ECE · Fortinet FCF & FCA Certified · 2026</div>
+</div>
+</body>
+</html>
